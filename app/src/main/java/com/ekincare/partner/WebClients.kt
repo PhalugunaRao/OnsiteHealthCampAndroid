@@ -5,6 +5,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
 import android.webkit.GeolocationPermissions
+import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
@@ -12,10 +13,11 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 
-/** Page-level hooks: file inputs and location permission. */
+/** Page-level hooks: file inputs, live camera and location permission. */
 class AppChromeClient(
     private val fileChooser: FileChooser,
     private val locationPrompt: LocationPrompt,
+    private val videoCapturePrompt: VideoCapturePrompt,
 ) : WebChromeClient() {
 
     override fun onShowFileChooser(
@@ -29,6 +31,14 @@ class AppChromeClient(
 
     override fun onGeolocationPermissionsShowPrompt(origin: String, callback: GeolocationPermissions.Callback) {
         locationPrompt.onPrompt(origin, callback)
+    }
+
+    override fun onPermissionRequest(request: PermissionRequest) {
+        videoCapturePrompt.onRequest(request)
+    }
+
+    override fun onPermissionRequestCanceled(request: PermissionRequest) {
+        videoCapturePrompt.onCanceled(request)
     }
 }
 

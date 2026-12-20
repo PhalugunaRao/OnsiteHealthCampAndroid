@@ -21,6 +21,7 @@ import androidx.core.view.WindowInsetsCompat
  * Native work is limited to what WebView does not do on its own, one class each:
  *  - [FileChooser]     `<input type="file">`: camera capture, image / PDF picker
  *  - [LocationPrompt]  `navigator.geolocation` runtime permission
+ *  - [VideoCapturePrompt]  `getUserMedia` live camera permission
  *  - [NativeBridge]    `window.OnsiteNative` permission status / settings bridge
  *  - [AppPermissions]  shared permission state and dialogs
  *  - [AppWebViewClient], [AppChromeClient]  WebView callbacks routed to the above
@@ -32,11 +33,12 @@ class WebAppActivity : ComponentActivity() {
     private lateinit var webView: WebView
     private var pageReady = false
 
-    // Created at construction: FileChooser and LocationPrompt register activity-result launchers.
+    // Create the permission handlers before onCreate so they can register result launchers.
     private val permissions = AppPermissions(this)
     private val bridge = NativeBridge(this, permissions)
     private val fileChooser = FileChooser(this, permissions, bridge::notifyPermissions)
     private val locationPrompt = LocationPrompt(this, permissions, bridge::notifyPermissions)
+    private val videoCapturePrompt = VideoCapturePrompt(this, permissions, bridge::notifyPermissions)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -79,6 +81,7 @@ class WebAppActivity : ComponentActivity() {
 
     override fun onDestroy() {
         fileChooser.cancel()
+        videoCapturePrompt.cancel()
         webView.destroy()
         super.onDestroy()
     }
@@ -130,6 +133,7 @@ class WebAppActivity : ComponentActivity() {
             javaScriptEnabled = true
             domStorageEnabled = true // localStorage holds X-AGENT-KEY; without it login is lost
             setGeolocationEnabled(true)
+            mediaPlaybackRequiresUserGesture = false // start the live preview after camera permission returns
             allowFileAccess = false
             allowContentAccess = true // content:// URIs from camera / picker
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
@@ -139,7 +143,7 @@ class WebAppActivity : ComponentActivity() {
             userAgentString = "$userAgentString OnsiteHealthCamp-Android/${BuildConfig.VERSION_NAME}"
         }
         webView.webViewClient = AppWebViewClient(bridge, onPageReady = ::showPage)
-        webView.webChromeClient = AppChromeClient(fileChooser, locationPrompt)
+        webView.webChromeClient = AppChromeClient(fileChooser, locationPrompt, videoCapturePrompt)
         bridge.attach(webView)
     }
 
