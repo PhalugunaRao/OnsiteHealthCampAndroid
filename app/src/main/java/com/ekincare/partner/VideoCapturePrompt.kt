@@ -39,8 +39,14 @@ class VideoCapturePrompt(
         pending += request
         if (permissionInFlight) return
         permissionInFlight = true
-        permissions.markAsked(AppPermissions.CAMERA)
-        requestCamera.launch(AppPermissions.CAMERA)
+        permissions.withPermanentChoiceHint(AppPermissions.CAMERA, R.string.permission_camera) {
+            if (pending.isEmpty()) {
+                permissionInFlight = false
+                return@withPermanentChoiceHint
+            }
+            permissions.markAsked(AppPermissions.CAMERA)
+            requestCamera.launch(AppPermissions.CAMERA)
+        }
     }
 
     fun onCanceled(request: PermissionRequest) {
